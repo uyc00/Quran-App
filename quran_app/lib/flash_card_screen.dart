@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:quran_app/colors.dart';
 import 'package:quran_app/database.dart';
 import 'package:quran_app/flash_card.dart';
+import 'package:quran_app/rating_help.dart';
 import 'package:fsrs/fsrs.dart' as fsrs;
 
 import 'dart:math';
@@ -17,6 +18,7 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
   bool _isFlipped = false;
   int _cardIndex = 0;
   final _scheduler = fsrs.Scheduler();
+  final _finished = <FlashCard>{}; // words that are done for this lesson
   late final Future<List<FlashCard>> _flashcard;
 
   @override
@@ -31,7 +33,10 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
     saveProgress(card.wordkey, result.card, rating);
 
     card.progress = result.card;
-    if (rating == fsrs.Rating.again){
+    if (result.card.state == fsrs.State.review) {
+      _finished.add(card);
+    } else {
+      // Not learned yet: back of the pile, so it returns in this lesson.
       cards.add(card);
     }
 
@@ -44,7 +49,17 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Today's lesson")),
+      appBar: AppBar(
+        title: Text("Today's lesson"),
+        actions: [
+          IconButton(
+            onPressed: () {
+              showRatingHelp(context);
+            },
+            icon: Icon(Icons.help_outline, color: softText),
+          ),
+        ],
+      ),
       body: FutureBuilder(
         future: _flashcard,
         builder: (context, snapshot) {
@@ -131,16 +146,19 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
   }
 
   Widget _buildProgress(List<FlashCard> cards) {
+    // A Set has no duplicates, so a word that comes back counts only once.
+    final total = cards.toSet().length;
+
     return Column(
       children: [
         LinearProgressIndicator(
-          value: _cardIndex / cards.length,
+          value: _finished.length / total,
           minHeight: 6,
           borderRadius: BorderRadius.circular(3),
         ),
         SizedBox(height: 8),
         Text(
-          '${_cardIndex + 1} of ${cards.length}',
+          '${_finished.length} of $total words done',
           style: TextStyle(fontSize: 14, color: softText),
         ),
       ],

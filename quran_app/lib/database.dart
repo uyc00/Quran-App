@@ -419,3 +419,20 @@ Future<int> getStreak() async {
 
   return streak;
 }
+
+// When there is something to learn again. Null if no surah is ticked.
+Future<DateTime?> getNextLessonTime() async {
+  final now = DateTime.now();
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+
+  DateTime? next;
+  for (final card in await getKnownWords()) {
+    // New words come tomorrow, the others when FSRS says so.
+    final time = card.progress == null ? tomorrow : card.progress!.due.toLocal();
+    if (next == null || time.isBefore(next)) {
+      next = time;
+    }
+  }
+
+  return next;
+}

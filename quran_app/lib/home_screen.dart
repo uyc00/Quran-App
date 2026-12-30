@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:quran_app/about_screen.dart';
 import 'package:quran_app/colors.dart';
@@ -19,13 +21,39 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<List<FlashCard>> _todaysCards;
   late Future<double> _percentage;
   late Future<Stats> _stats;
+  late Future<DateTime?> _nextLesson;
+  late final Timer _timer;
+  late final AppLifecycleListener _listener;
 
   @override
-  void initState(){
-      super.initState();
-      _todaysCards = getTodaysCards();
-      _percentage = getRecognizedPercentage();
-      _stats = getStats();
+  void initState() {
+    super.initState();
+    _loadData();
+
+    // Words can become due while Home is open, or while the app is in the
+    // background. So look again every minute, and when the user comes back.
+    _timer = Timer.periodic(Duration(minutes: 1), (_) => _refresh());
+    _listener = AppLifecycleListener(onResume: _refresh);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    _listener.dispose();
+    super.dispose();
+  }
+
+  void _loadData() {
+    _todaysCards = getTodaysCards();
+    _percentage = getRecognizedPercentage();
+    _stats = getStats();
+    _nextLesson = getNextLessonTime();
+  }
+
+  void _refresh() {
+    setState(() {
+      _loadData();
+    });
   }
 
   Future<void> _openScreen(Widget screen) async {
@@ -34,12 +62,10 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (context) => screen),
     );
 
-    // The user is back: the number of cards may have changed.
-    setState(() {
-      _todaysCards = getTodaysCards();
-      _percentage = getRecognizedPercentage();
-      _stats = getStats();
-    });
+    // The user is back: the numbers may have changed.
+    if (mounted) {
+      _refresh();
+    }
   }
 
   @override
@@ -65,14 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   // On a small phone this part can scroll.
                   Expanded(child: SingleChildScrollView(child: _buildTop())),
                   SizedBox(height: 16),
-                  if (numberOfCards == 0)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: Text(
-                        'Nothing to learn right now. Add a surah you know, or come back later.',
-                        style: TextStyle(fontSize: 14, color: softText),
-                      ),
-                    ),
+                  if (numberOfCards == 0) _buildNextLesson(),
                   _buildStartButton(numberOfCards),
                   SizedBox(height: 12),
                   _buildSurahsButton(),
@@ -83,6 +102,59 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
     );
+  }
+
+  // Shown when there is nothing to learn: tells you when there is.
+  Widget _buildNextLesson() {
+    return FutureBuilder(
+      future: _nextLesson,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done &&
+            !snapshot.hasData) {
+          return const SizedBox();
+        }
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: 16),
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              _nextLessonText(snapshot.data),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, color: softText),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  String _nextLessonText(DateTime? next) {
+    if (next == null) {
+      return 'Choose the surahs you know to start learning.';
+    }
+
+    final now = DateTime.now();
+    final minutes = next.difference(now).inMinutes + 1;
+    if (minutes <= 1) {
+      return 'All done for now. Your next words are almost ready.';
+    }
+    if (minutes < 60) {
+      return 'All done for now. Your next words are ready in $minutes minutes.';
+    }
+
+    // Count whole days in UTC, so a change to summer time doesn't matter.
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final days = DateTime.utc(next.year, next.month, next.day)
+        .difference(today)
+        .inDays;
+    if (days == 0) {
+      return 'All done for now. More words later today.';
+    }
+    if (days == 1) {
+      return 'All done for today. More words tomorrow.';
+    }
+    return 'All done for now. Your next words are ready in $days days.';
   }
 
   Widget _buildTop() {
