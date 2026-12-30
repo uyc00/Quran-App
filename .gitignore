@@ -1,0 +1,16 @@
+# Keys: never put these online
+.env
+.env.*
+!.env-example
+
+# Text from Quran Foundation: may not be shared in a repository
+translations.db
+translations_en.json
+check_report.txt
+
+# Python
+.venv/
+__pycache__/
+
+# Mac
+.DS_Store
