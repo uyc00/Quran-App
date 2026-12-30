@@ -94,6 +94,8 @@ def compare_with_database(words):
     print("words in quran.db:", len(in_db))
     print("only in quran.db:", sorted(in_db - in_api)[:10])
     print("only in the API:", sorted(in_api - in_db)[:10])
+    if in_api != in_db:
+        raise SystemExit("STOP: the words do not match quran.db")
 
 
 def skeleton(text):
@@ -149,6 +151,8 @@ def check_arabic(words, core_records):
                 f.write(" | ".join(str(value) for value in row) + "\n")
             f.write("\n")
     print("details in check_report.txt")
+    if different:
+        raise SystemExit("STOP: some translations belong to another word")
 
 
 load_dotenv(os.path.join(BASE, ".env"))
@@ -172,8 +176,5 @@ with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
     json.dump(words, f, ensure_ascii=False, indent=1)
 
 compare_with_database(words)
-example = [w for w in words if (w["chapter"], w["verse"]) == (112, 1)]
-print("example:", [w["english"] for w in example])
-print("example:", [w["transliteration"] for w in example])
 
 check_arabic(words, get_snapshot(client_id, token, "quran_core", QURAN_CORE_ID))

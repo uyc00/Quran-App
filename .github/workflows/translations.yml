@@ -1,0 +1,50 @@
+name: Update translations
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 */3 * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translations
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install packages
+        run: pip install requests python-dotenv
+
+      - name: Download and check the translations
+        working-directory: data
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python scrape_translations.py
+
+      - name: Build the database
+        working-directory: data
+        run: |
+          python build_translations.py
+          mkdir -p ../server/public
+          cp translations.db ../server/public/translations.db
+
+      - name: Put it on Cloudflare
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_KEY: ${{ secrets.APP_KEY }}
+        run: |
+          npx --yes wrangler@4 deploy
+          printf '%s' "$APP_KEY" | npx --yes wrangler@4 secret put APP_KEY
