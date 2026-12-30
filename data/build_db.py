@@ -1,7 +1,6 @@
 import os
 import sqlite3
 
-# quran.db komt altijd naast dit script, ongeacht vanuit welke map je het draait
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quran.db")
 
 sql_statements = [
@@ -75,9 +74,6 @@ sql_statements = [
 ]
 
 
-
-
-# Bouw de database elke run opnieuw op
 if os.path.exists(DB_PATH):
     os.remove(DB_PATH)
 
@@ -92,8 +88,6 @@ try:
 
         conn.commit()
         print("tables successfully created")
-
-
 
 
 except sqlite3.Error as e:

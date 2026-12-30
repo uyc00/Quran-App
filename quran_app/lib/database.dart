@@ -9,7 +9,6 @@ import 'package:quran_app/surah.dart';
 import 'package:quran_app/flash_card.dart';
 import 'package:quran_app/stats.dart';
 
-// Copies a database from the assets to the phone and opens it.
 Future<Database> _copyAndOpen(String name) async {
   final path = join(await getDatabasesPath(), name);
   await Directory(dirname(path)).create(recursive: true);
@@ -20,7 +19,6 @@ Future<Database> _copyAndOpen(String name) async {
   return openDatabase(path, readOnly: true);
 }
 
-// Dart fills these the first time they are used, and only once.
 final Future<Database> _quranDb = _copyAndOpen('quran.db');
 final Future<Database> _translationsDb = _copyAndOpen('translations.db');
 
@@ -88,7 +86,6 @@ Future<Set<int>> getKnownSurah() async {
   return rows.map((row) => row['chapter_number'] as int).toSet();
 }
 
-
 Future<Map<int, int>> getWordCounts(Database quranDb) async {
   final rows = await quranDb.rawQuery('''
     SELECT unique_word_id, COUNT(*) AS occurrences
@@ -105,7 +102,6 @@ Future<Map<int, int>> getWordCounts(Database quranDb) async {
   return counts;
 }
 
-// How often each word occurs in the whole Quran, with the word key as the key.
 Future<Map<String, int>> getWordKeyCounts() async {
   final quranDb = await openQuranDb();
   final rows = await quranDb.rawQuery('''
@@ -123,7 +119,6 @@ Future<Map<String, int>> getWordKeyCounts() async {
   return counts;
 }
 
-// The English words of one surah, with "verse:word" as the key.
 Future<Map<String, String>> getTranslations(
   Database translationsDb,
   int chapter,
@@ -142,7 +137,6 @@ Future<Map<String, String>> getTranslations(
   return translations;
 }
 
-// How you pronounce the words of one surah, with "verse:word" as the key.
 Future<Map<String, String?>> getTransliterations(
   Database translationsDb,
   int chapter,
@@ -162,7 +156,6 @@ Future<Map<String, String?>> getTransliterations(
   return transliterations;
 }
 
-// The most common meanings of each word, with the word key as the key.
 Future<Map<String, List<String>>> getMeanings(Database translationsDb) async {
   final rows = await translationsDb.query('meanings', orderBy: 'word_key, rank');
 
@@ -175,12 +168,10 @@ Future<Map<String, List<String>>> getMeanings(Database translationsDb) async {
   return meanings;
 }
 
-// True for "[from]" and "(is)", false for "(of) Allah" and "from".
 bool isInBrackets(String text) {
   return RegExp(r'^[\[(][^\[\]()]*[\])]$').hasMatch(text.trim());
 }
 
-// Only for comparing, never shown: "(of) Allah" and "Allah" are the same.
 String plainMeaning(String text) {
   var plain = text.replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ').trim();
   if (plain.isEmpty) {
@@ -218,7 +209,6 @@ Future<List<FlashCard>> getKnownWords() async {
     final translations = await getTranslations(translationsDb, chapter);
     final transliterations = await getTransliterations(translationsDb, chapter);
 
-    // All words of each verse, in order: verse number -> words
     final verses = <int, List<String>>{};
     for (final row in rows) {
       verses
@@ -231,8 +221,6 @@ Future<List<FlashCard>> getKnownWords() async {
       final text = translations['${row['verse']}:${row['word']}']!;
       final current = english[id];
 
-      // Take the first place, but prefer one where the translation is not
-      // completely between brackets, like "[from]".
       if (current == null || (isInBrackets(current) && !isInBrackets(text))) {
         words[id] = row;
         english[id] = text;
@@ -356,7 +344,6 @@ Future<List<FlashCard>> getTodaysCards() async {
 
 const totalWordsInQuran = 77429;
 
-// The share of all words in the Quran that the user recognizes, from 0 to 100.
 Future<double> getRecognizedPercentage() async {
   final counts = await getWordKeyCounts();
   final progress = await getProgress();
@@ -391,12 +378,10 @@ Future<Stats> getStats() async {
   );
 }
 
-// How many days in a row the user has practiced.
 Future<int> getStreak() async {
   final userDb = await openUserDb();
   final rows = await userDb.query('review_log', columns: ['reviewed_at']);
 
-  // Every day with at least one card. A Set keeps each day only once.
   final days = <DateTime>{};
   for (final row in rows) {
     final time = DateTime.parse(row['reviewed_at'] as String).toLocal();
@@ -406,7 +391,6 @@ Future<int> getStreak() async {
   final now = DateTime.now();
   var day = DateTime(now.year, now.month, now.day);
 
-  // Not practiced yet today? Then the streak of yesterday still counts.
   if (!days.contains(day)) {
     day = DateTime(day.year, day.month, day.day - 1);
   }
@@ -420,14 +404,12 @@ Future<int> getStreak() async {
   return streak;
 }
 
-// When there is something to learn again. Null if no surah is ticked.
 Future<DateTime?> getNextLessonTime() async {
   final now = DateTime.now();
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
 
   DateTime? next;
   for (final card in await getKnownWords()) {
-    // New words come tomorrow, the others when FSRS says so.
     final time = card.progress == null ? tomorrow : card.progress!.due.toLocal();
     if (next == null || time.isBefore(next)) {
       next = time;

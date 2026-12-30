@@ -1,9 +1,3 @@
-"""Build translations.db from translations_en.json and quran.db.
-
-This file is separate from quran.db on purpose: the translations may not be
-shipped inside the app. In the released app they are downloaded instead.
-"""
-
 import json
 import os
 import re
@@ -18,11 +12,10 @@ OUTPUT_DB = os.path.join(BASE, "translations.db")
 APP_DB = os.path.join(BASE, "..", "quran_app", "assets", "translations.db")
 
 MAX_MEANINGS = 3
-MIN_SHARE = 0.10  # a meaning must make up at least 10% to get on the card
+MIN_SHARE = 0.10
 
 
 def subject_ending(verb_features, suffix_features):
-    """Same rule as in ETL.py: is this suffix part of the verb form itself?"""
     verb = verb_features.split("|")
     pron = next((p[5:] for p in suffix_features.split("|") if p.startswith("PRON:")), None)
     if pron is None or "POS:V" not in verb:
@@ -38,7 +31,6 @@ def subject_ending(verb_features, suffix_features):
 
 
 def stands_alone(parts):
-    """True if nothing is attached to the word, except perhaps "the" (al-)."""
     previous = None
     for features in parts:
         if features.startswith("STEM"):
@@ -51,7 +43,6 @@ def stands_alone(parts):
 
 
 def group_key(text):
-    """"Not" = "not", "(is) better" = "better", "a day" = "day": only for counting."""
     without_brackets = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", text)
     words = re.findall(r"[\w'’-]+", without_brackets.lower())
     words = words or re.findall(r"[\w'’-]+", text.lower())
@@ -61,7 +52,6 @@ def group_key(text):
 
 
 def best_spelling(variants):
-    """Pick one existing translation from a group. The wording is never changed."""
     def score(text):
         plain = "(" not in text and "[" not in text
         clean = text[-1:].isalnum()
@@ -70,7 +60,6 @@ def best_spelling(variants):
 
 
 def meanings_for(translations):
-    """The one to three most common meanings, as (text, share)."""
     groups = defaultdict(Counter)
     for text in translations:
         groups[group_key(text)][text] += 1
@@ -99,7 +88,7 @@ for chapter, verse, word, features in quran.execute(
 ):
     parts_by_word[(chapter, verse, word)].append(features)
 
-places = defaultdict(list)  # word_key -> translations where the word stands alone
+places = defaultdict(list)
 for chapter, verse, word, word_key in quran.execute(
     """SELECT a.chapter, a.verse, a.word, u.word_key
        FROM Arabic_Words a JOIN Unique_Words u ON u.id = a.unique_word_id
@@ -115,7 +104,6 @@ meaning_rows = []
 without_meaning = 0
 for word_key, translations in places.items():
     if not translations:
-        # never stands alone: the card shows the whole word from a verse instead
         without_meaning += 1
         continue
     for rank, (text, share) in enumerate(meanings_for(translations), start=1):
@@ -135,8 +123,8 @@ conn.executescript(
         PRIMARY KEY (chapter, verse, word)
     );
     CREATE TABLE meanings(
-        word_key TEXT    NOT NULL,   -- same as Unique_Words.word_key in quran.db
-        rank     INTEGER NOT NULL,   -- 1 = most common
+        word_key TEXT    NOT NULL,
+        rank     INTEGER NOT NULL,
         english  TEXT    NOT NULL,
         share    REAL    NOT NULL,
         PRIMARY KEY (word_key, rank)

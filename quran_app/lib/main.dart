@@ -9,8 +9,6 @@ void main() {
   runApp(const MyApp());
 }
 
-// Flutter collects the licenses of all packages by itself.
-// These are the ones it doesn't know about.
 Stream<LicenseEntry> _ownLicenses() async* {
   const files = {
     'Tanzil Quran Text': 'tanzil.txt',

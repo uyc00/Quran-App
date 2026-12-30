@@ -30,8 +30,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadData();
 
-    // Words can become due while Home is open, or while the app is in the
-    // background. So look again every minute, and when the user comes back.
     _timer = Timer.periodic(Duration(minutes: 1), (_) => _refresh());
     _listener = AppLifecycleListener(onResume: _refresh);
   }
@@ -62,7 +60,6 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(builder: (context) => screen),
     );
 
-    // The user is back: the numbers may have changed.
     if (mounted) {
       _refresh();
     }
@@ -88,7 +85,6 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // On a small phone this part can scroll.
                   Expanded(child: SingleChildScrollView(child: _buildTop())),
                   SizedBox(height: 16),
                   if (numberOfCards == 0) _buildNextLesson(),
@@ -104,7 +100,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Shown when there is nothing to learn: tells you when there is.
   Widget _buildNextLesson() {
     return FutureBuilder(
       future: _nextLesson,
@@ -143,7 +138,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return 'All done for now. Your next words are ready in $minutes minutes.';
     }
 
-    // Count whole days in UTC, so a change to summer time doesn't matter.
     final today = DateTime.utc(now.year, now.month, now.day);
     final days = DateTime.utc(next.year, next.month, next.day)
         .difference(today)
@@ -207,7 +201,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Expanded gives all three tiles the same width.
   Widget _buildTile(int number, String label) {
     return Expanded(
       child: Card(
@@ -267,7 +260,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // A Stack puts things on top of each other: the text on the circle.
   Widget _buildCircle(double percentage) {
     return SizedBox(
       width: 180,
@@ -301,7 +293,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
-        // Without an onPressed, Flutter makes the button grey.
         onPressed: numberOfCards == 0
             ? null
             : () {

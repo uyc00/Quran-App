@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:quran_app/colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-// The "Report a mistake" button only shows when an address is filled in.
 const reportEmail = '';
 
 class AboutScreen extends StatelessWidget {

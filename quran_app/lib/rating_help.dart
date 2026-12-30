@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:quran_app/colors.dart';
 
-// The panel that explains the four buttons.
 void showRatingHelp(BuildContext context) {
   showModalBottomSheet(
     context: context,
     backgroundColor: paper,
-    isScrollControlled: true, // as tall as the text needs
+    isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
     builder: (context) => const RatingHelp(),

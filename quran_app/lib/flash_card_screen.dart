@@ -18,7 +18,7 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
   bool _isFlipped = false;
   int _cardIndex = 0;
   final _scheduler = fsrs.Scheduler();
-  final _finished = <FlashCard>{}; // words that are done for this lesson
+  final _finished = <FlashCard>{};
   late final Future<List<FlashCard>> _flashcard;
 
   @override
@@ -36,7 +36,6 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
     if (result.card.state == fsrs.State.review) {
       _finished.add(card);
     } else {
-      // Not learned yet: back of the pile, so it returns in this lesson.
       cards.add(card);
     }
 
@@ -103,9 +102,7 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
     );
   }
 
-  // After the last card.
   Widget _buildDone(List<FlashCard> cards) {
-    // A Set has no duplicates, so an "Again" word counts only once.
     final numberOfWords = cards.toSet().length;
 
     return SafeArea(
@@ -146,7 +143,6 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
   }
 
   Widget _buildProgress(List<FlashCard> cards) {
-    // A Set has no duplicates, so a word that comes back counts only once.
     final total = cards.toSet().length;
 
     return Column(

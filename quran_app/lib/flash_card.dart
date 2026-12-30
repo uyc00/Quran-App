@@ -13,13 +13,12 @@ class FlashCard {
   final List<String> otherMeanings;
   final String? root;
   final String verseText;
-  final List<String> verseWords; // the same verse, cut into words
-  final int wordNumber; // which word of the verse this is, starting at 1
+  final List<String> verseWords;
+  final int wordNumber;
   final String surahName;
   final int verseNumber;
   final int occurrences;
   final String wordkey;
   fsrs.Card? progress;
-
 
 }

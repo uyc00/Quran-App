@@ -1,4 +1,3 @@
-
 import json
 import os
 import sqlite3 
@@ -15,8 +14,8 @@ REPORT_PATH = os.path.join(BASE, "check_report.txt")
 TOKEN_URL = "https://oauth2.quran.foundation/oauth2/token"
 API_URL = "https://apis.quran.foundation/content/api/v4"
 ENGLISH_ID = 59
-TRANSLITERATION_ID = 60  # how you pronounce each word
-QURAN_CORE_ID = 1  # their own Arabic text, word by word
+TRANSLITERATION_ID = 60
+QURAN_CORE_ID = 1
 
 
 def get_token(client_id, client_secret):
@@ -32,7 +31,6 @@ def get_token(client_id, client_secret):
 
 
 def get_snapshot(client_id, token, group, resource_id):
-    """The room: show the key card, get a whole list in one go."""
     response = requests.get(
         f"{API_URL}/resources/snapshots/{group}/{resource_id}",
         headers={"x-auth-token": token, "x-client-id": client_id},
@@ -63,7 +61,6 @@ def read_translations(records):
 
 
 def add_transliterations(words, records):
-    """Give every word its pronunciation, looked up with the same word_id."""
     by_id = {
         r["word_id"]: (r["verse_key"], r["position"], r["text"])
         for r in records
@@ -100,11 +97,6 @@ def compare_with_database(words):
 
 
 def skeleton(text):
-    """Only the letters every spelling agrees on.
-
-    Fonts and editions write vowels, hamza, alif and ya differently, so those
-    are left out. What remains must be the same for the same word.
-    """
     skip = "ءأإؤئاٱآىيی"
     return "".join(
         char
@@ -114,7 +106,6 @@ def skeleton(text):
 
 
 def check_arabic(words, core_records):
-    """Is the Arabic word their translation belongs to the same as ours?"""
     their_words = {
         r["id"]: r for r in core_records
         if r["record_type"] == "word" and r["char_type_name"] == "word"
@@ -129,7 +120,7 @@ def check_arabic(words, core_records):
     conn.close()
 
     same = 0
-    only_vowels = []  # nothing left to compare after removing the differences
+    only_vowels = []
     different = []
     for w in words:
         location = (w["chapter"], w["verse"], w["word"])

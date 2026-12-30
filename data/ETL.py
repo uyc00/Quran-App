@@ -3,7 +3,6 @@ import os
 import sqlite3
 from collections import Counter, defaultdict
 
-# Buckwalter (zoals QAC het schrijft) naar Arabisch
 BUCKWALTER = {
     "'": "\u0621", ">": "\u0623", "&": "\u0624", "<": "\u0625", "}": "\u0626",
     "A": "\u0627", "b": "\u0628", "p": "\u0629", "t": "\u062a", "v": "\u062b",
@@ -13,7 +12,6 @@ BUCKWALTER = {
     "_": "\u0640", "f": "\u0641", "q": "\u0642", "k": "\u0643", "l": "\u0644",
     "m": "\u0645", "n": "\u0646", "h": "\u0647", "w": "\u0648", "Y": "\u0649",
     "y": "\u064a", "{": "\u0671",
-    # klinkers en andere tekens
     "F": "\u064b", "N": "\u064c", "K": "\u064d", "a": "\u064e", "u": "\u064f",
     "i": "\u0650", "~": "\u0651", "o": "\u0652", "^": "\u0653", "#": "\u0654",
     "`": "\u0670", ":": "\u06dc", "@": "\u06df", '"': "\u06e0", "[": "\u06e2",
@@ -21,7 +19,6 @@ BUCKWALTER = {
     "+": "\u06eb", "%": "\u06ec", "]": "\u06ed",
 }
 
-# Deze kenmerken veranderen de betekenis niet en tellen dus niet mee in de word_key
 CASES = {"NOM", "ACC", "GEN"}
 IGNORE = CASES | {"STEM", "INDEF"}
 IGNORE_PREFIXES = ("ROOT:", "MOOD:", "SP:")
@@ -32,7 +29,6 @@ def to_arabic(text):
 
 
 def get_feature(features, name):
-    """get_feature("STEM|POS:N|ROOT:smw", "ROOT") -> "smw", of None"""
     for part in features.split("|"):
         if part.startswith(name + ":"):
             return part[len(name) + 1 :]
@@ -40,11 +36,9 @@ def get_feature(features, name):
 
 
 def card_form(form, features):
-    """De vorm voor op de kaart: zonder naamvalsuitgang en zonder uitspraaktekens."""
     parts = features.split("|")
     for mark in "[];!-+%:":
         form = form.replace(mark, "")
-    # verdubbeling van de eerste letter komt door het woord ervoor (al-rrahman)
     if form[1:2] == "~":
         form = form[0] + form[2:]
     if CASES & set(parts):
@@ -60,38 +54,31 @@ def card_form(form, features):
 
 
 def subject_ending(verb_features, suffix_features):
-    """Hoort dit achtervoegsel bij de vervoeging? (qul + na = "wij zeiden")
-    Zo niet, dan is het een lijdend voorwerp, zoals in "hij schiep hem"."""
     pron = get_feature(suffix_features, "PRON")
     if pron is None or get_feature(verb_features, "POS") != "V":
         return False
     for person in verb_features.split("|"):
-        if person in ("3MS", "3FS"):  # die hebben geen los achtervoegsel
+        if person in ("3MS", "3FS"):
             return False
         if person == pron:
             return True
-        # tweevoud: QAC schrijft bij het achtervoegsel soms geen geslacht (3MD / 3D)
         if len(person) == 3 and person[-1] == "D" and pron == person[0] + "D":
             return True
     return False
 
 
 def clean_lemma(lemma):
-    """Lemma voor weergave: zonder QAC-volgnummer (maE2) en zonder beginverdubbeling."""
     lemma = lemma.rstrip("0123456789")
     return lemma[0] + lemma[2:] if lemma[1:2] == "~" else lemma
 
 
 def stem_key(form, features):
-    """De kenmerken die bepalen of twee woorden dezelfde kaart zijn."""
     parts = [
         p
         for p in features.split("|")
         if p not in IGNORE and not p.startswith(IGNORE_PREFIXES)
     ]
-    # QAC noemt hetzelfde woord soms N en soms ADJ, afhankelijk van de zin
     parts = ["POS:N" if p == "POS:ADJ" else p for p in parts]
-    # losse letters zoals alif-lam-mim hebben geen lemma: gebruik de vorm zelf
     if "POS:INL" in parts:
         parts.append(form)
     return "|".join(parts)
@@ -103,7 +90,6 @@ try:
 
     Bs_data = BeautifulSoup(data, "xml")
     bs_surahs = Bs_data.find_all("sura")
-    # print(bs_surahs)
 
     surah_list = []
     for surah in bs_surahs:
@@ -149,8 +135,6 @@ try:
             chapter, verse, verse_text = line.split("|")
             chapter, verse = int(chapter), int(verse)
 
-            # Tanzil puts the basmala in front of verse 1. It is only a verse of
-            # its own in Al-Faatiha (1:1), and At-Tawba (9) does not have one.
             if verse == 1 and chapter not in (1, 9):
                 verse_text = verse_text.split(" ", 4)[4]
 
@@ -201,7 +185,6 @@ try:
     )
     conn.commit()
 
-    # ---------- Stap 4: Roots en Arabic_Grammar ----------
     grammar_list = []
     roots = set()
     with open("quranic-corpus-morphology-0.4.txt", "r", encoding="utf-8") as f:
@@ -231,11 +214,8 @@ try:
     print("roots:", len(roots))
     print("grammatica:", len(grammar_list))
 
-    # ---------- Stap 5: Unique_Words ----------
-    # Verzamel per woord de kern (STEM). Een paar woorden, zoals mimma (min + ma),
-    # hebben er twee; die blijven samen een kaart.
     stems = defaultdict(list)
-    previous = None  # features van het vorige stukje
+    previous = None
     for chapter, verse, word, word_part, form, tag, features, root in grammar_list:
         parts = stems[(chapter, verse, word)]
         if features.startswith("STEM"):
@@ -245,8 +225,8 @@ try:
             parts[-1] = (stem + form, stem_features, stem_root)
         previous = features
 
-    cards = {}  # word_key -> gegevens van de kaart
-    word_links = []  # (kaart-id, chapter, verse, word)
+    cards = {}
+    word_links = []
     for location, parts in stems.items():
         word_key = " + ".join(stem_key(form, features) for form, features, _ in parts)
         if word_key not in cards:
@@ -262,13 +242,11 @@ try:
 
     unique_list = []
     for word_key, card in cards.items():
-        form = card["forms"].most_common(1)[0][0]  # de vorm die het vaakst voorkomt
-        # voornaamwoorden en losse letters hebben geen lemma in QAC
+        form = card["forms"].most_common(1)[0][0]
         if None in card["lemma"]:
             lemma = form
         else:
             lemma = " + ".join(clean_lemma(part) for part in card["lemma"])
-            # voorzetsels veranderen voor een achtervoegsel (alay-him): toon het lemma
             if word_key.startswith("POS:P|") and " + " not in word_key:
                 form = lemma
         unique_list.append(
