@@ -7,6 +7,7 @@ import 'package:quran_app/database.dart';
 import 'package:quran_app/flash_card.dart';
 import 'package:quran_app/flash_card_screen.dart';
 import 'package:quran_app/stats.dart';
+import 'package:quran_app/translations.dart';
 import 'package:quran_app/surah_list_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _todaysCards = getTodaysCards();
     _percentage = getRecognizedPercentage();
     _stats = getStats();
-    _nextLesson = getNextLessonTime();
+    _nextLesson = getNextLessonTime()..ignore();
   }
 
   void _refresh() {
@@ -71,11 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
       body: FutureBuilder(
         future: _todaysCards,
         builder: (context, snapshot) {
+          final isLoading = snapshot.connectionState == ConnectionState.waiting;
+          if (!snapshot.hasData && isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.error is TranslationsUnavailable) {
+            return _buildNoInternet();
+          }
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
           }
 
           final numberOfCards = snapshot.data!.length;
@@ -96,6 +101,43 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildNoInternet() {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.wifi_off, size: 56, color: softText),
+              SizedBox(height: 20),
+              Text(
+                'One moment online',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'The translations are downloaded once. After that you can '
+                'learn without internet.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, height: 1.4, color: softText),
+              ),
+              SizedBox(height: 24),
+              FilledButton(
+                onPressed: _refresh,
+                style: FilledButton.styleFrom(
+                  backgroundColor: deepGreen,
+                  padding: EdgeInsets.symmetric(vertical: 16, horizontal: 32),
+                ),
+                child: Text('Try again', style: TextStyle(fontSize: 17)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

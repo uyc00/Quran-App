@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:quran_app/surah.dart';
 import 'package:quran_app/flash_card.dart';
 import 'package:quran_app/stats.dart';
+import 'package:quran_app/translations.dart';
 
 Future<Database> _copyAndOpen(String name) async {
   final path = join(await getDatabasesPath(), name);
@@ -20,10 +21,8 @@ Future<Database> _copyAndOpen(String name) async {
 }
 
 final Future<Database> _quranDb = _copyAndOpen('quran.db');
-final Future<Database> _translationsDb = _copyAndOpen('translations.db');
 
 Future<Database> openQuranDb() => _quranDb;
-Future<Database> openTranslationsDb() => _translationsDb;
 
 Future<Database> openUserDb() async {
   final path = join(await getDatabasesPath(), 'user.db');

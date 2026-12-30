@@ -19,3 +19,6 @@ __pycache__/
 .wrangler/
 .dev.vars
 node_modules/
+
+# Key of the app for Cloudflare
+env.json

@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import shutil
 import sqlite3
 from collections import Counter, defaultdict
 
@@ -9,7 +8,6 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 QURAN_DB = os.path.join(BASE, "quran.db")
 JSON_PATH = os.path.join(BASE, "translations_en.json")
 OUTPUT_DB = os.path.join(BASE, "translations.db")
-APP_DB = os.path.join(BASE, "..", "quran_app", "assets", "translations.db")
 
 MAX_MEANINGS = 3
 MIN_SHARE = 0.10
@@ -143,6 +141,3 @@ print("translated words:", len(english))
 print("cards with meanings:", len(places) - without_meaning)
 print("cards that show the whole word:", without_meaning)
 print("words with pronunciation:", sum(1 for t in transliteration.values() if t))
-
-shutil.copyfile(OUTPUT_DB, APP_DB)
-print("copied to the app")
