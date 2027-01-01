@@ -332,11 +332,14 @@ Future<int> countNewWordsToday() async {
 }
 
 Future<List<FlashCard>> getTodaysCards() async {
+  final now = DateTime.now();
+  final startOfTomorrow = DateTime(now.year, now.month, now.day + 1);
+
   final allCards = await getKnownWords();
   final newWordsLeft = max(0, newWordsPerDay - await countNewWordsToday());
   print('new words left today: $newWordsLeft');
 
-  final dueCards = allCards.where((card) => card.progress != null && card.progress!.due.isBefore(DateTime.now()));
+  final dueCards = allCards.where((card) => card.progress != null && card.progress!.due.isBefore(startOfTomorrow));
   final newCards = allCards.where((card) => card.progress == null).take(newWordsLeft).toList();
   return [...dueCards, ...newCards];
 }
@@ -409,7 +412,10 @@ Future<DateTime?> getNextLessonTime() async {
 
   DateTime? next;
   for (final card in await getKnownWords()) {
-    final time = card.progress == null ? tomorrow : card.progress!.due.toLocal();
+    final due = card.progress?.due.toLocal();
+    final time = due == null
+        ? tomorrow
+        : DateTime(due.year, due.month, due.day);
     if (next == null || time.isBefore(next)) {
       next = time;
     }
