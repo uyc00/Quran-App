@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:quran_app/colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const reportEmail = '';
+const reportEmail = 'kalima.quranapp@gmail.com';
+const privacyUrl = 'https://uyc00.github.io/Quran-App/privacy.html';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -52,14 +53,19 @@ class AboutScreen extends StatelessWidget {
             'https://github.com/open-spaced-repetition',
           ),
           SizedBox(height: 20),
-          if (reportEmail.isNotEmpty) ...[
-            _buildButton('Report a mistake', () {
-              launchUrl(
-                Uri.parse('mailto:$reportEmail?subject=Mistake%20in%20the%20app'),
-              );
-            }),
-            SizedBox(height: 12),
-          ],
+          _buildButton('Report a mistake', () {
+            launchUrl(
+              Uri.parse('mailto:$reportEmail?subject=Mistake%20in%20Kalima'),
+            );
+          }),
+          SizedBox(height: 12),
+          _buildButton('Privacy policy', () {
+            launchUrl(
+              Uri.parse(privacyUrl),
+              mode: LaunchMode.externalApplication,
+            );
+          }),
+          SizedBox(height: 12),
           _buildButton('Licenses', () {
             showLicensePage(context: context);
           }),
